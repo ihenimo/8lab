@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Список задач</title>
+    <style>
+        body {
+            font-family: Arial;
+            max-width: 500px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        
+        input, button {
+            padding: 8px;
+            font-size: 16px;
+            margin: 5px;
+        }
+        
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        li {
+            padding: 10px;
+            border: 1px solid #ddd;
+            margin: 5px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .completed {
+            text-decoration: line-through;
+            color: #888;
+        }
+        
+        .delete-btn {
+            background: red;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+        
+        .complete-btn {
+            background: green;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+        
+        .filters {
+            margin: 10px 0;
+        }
+        
+        .filter-btn {
+            background: #eee;
+            color: black;
+            border: 1px solid #ccc;
+        }
+        
+        .filter-btn.active {
+            background: #007bff;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <h1>Мой список дел</h1>
+    
+    <div>
+        <input type="text" id="taskInput" placeholder="Новая задача">
+        <button onclick="addTask()">Добавить</button>
+    </div>
+    
+    <div class="filters">
+        <button class="filter-btn active" onclick="setFilter('all')">Все</button>
+        <button class="filter-btn" onclick="setFilter('completed')">Выполненные</button>
+        <button class="filter-btn" onclick="setFilter('active')">Невыполненные</button>
+    </div>
+    
+    <ul id="taskList"></ul>
+    
+    <script>
+        let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+        let currentFilter = 'all'; 
+
+        function displayTasks() {
+            const taskList = document.getElementById('taskList');
+            taskList.innerHTML = '';
+            
+            let filteredTasks = tasks;
+            
+            if (currentFilter === 'completed') {
+                filteredTasks = tasks.filter(task => task.completed);
+            } else if (currentFilter === 'active') {
+                filteredTasks = tasks.filter(task => !task.completed);
+            }
+            
+            if (filteredTasks.length === 0) {
+                let message = '';
+                if (currentFilter === 'all') {
+                    message = 'Нет задач. Добавьте первую задачу!';
+                } else if (currentFilter === 'completed') {
+                    message = 'Нет выполненных задач';
+                } else if (currentFilter === 'active') {
+                    message = 'Нет невыполненных задач';
+                }
+                
+                const li = document.createElement('li');
+                li.textContent = message;
+                li.style.textAlign = 'center';
+                li.style.color = '#888';
+                li.style.border = 'none';
+                taskList.appendChild(li);
+                return;
+            }
+            
+            filteredTasks.forEach((task, index) => {
+                const realIndex = tasks.findIndex(t => t.id === task.id);
+                const li = document.createElement('li');
+                
+                const span = document.createElement('span');
+                span.textContent = task.text;
+                if (task.completed) {
+                    span.classList.add('completed');
+                }
+                
+                const buttonsDiv = document.createElement('div');
+                
+                const completeBtn = document.createElement('button');
+                completeBtn.textContent = task.completed ? 'Отменить' : 'Выполнено';
+                completeBtn.classList.add('complete-btn');
+                completeBtn.onclick = () => toggleTask(realIndex);
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = 'Удалить';
+                deleteBtn.classList.add('delete-btn');
+                deleteBtn.onclick = () => deleteTask(realIndex);
+                
+                buttonsDiv.appendChild(completeBtn);
+                buttonsDiv.appendChild(deleteBtn);
+                
+                li.appendChild(span);
+                li.appendChild(buttonsDiv);
+                taskList.appendChild(li);
+            });
+            
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+        }
+        
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const text = input.value.trim();
+            
+            if (text) {
+                const newTask = {
+                    id: Date.now(), 
+                    text: text,
+                    completed: false
+                };
+                
+                tasks.push(newTask);
+                input.value = '';
+                displayTasks();
+            }
+        }
+        
+        function toggleTask(index) {
+            tasks[index].completed = !tasks[index].completed;
+            displayTasks();
+        }
+        
+        function deleteTask(index) {
+            if (confirm('Удалить задачу?')) {
+                tasks.splice(index, 1);
+                displayTasks();
+            }
+        }
+        
+        // фильтр
+        function setFilter(filter) {
+            currentFilter = filter;
+
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            if (filter === 'all') {
+                document.querySelectorAll('.filter-btn')[0].classList.add('active');
+            } else if (filter === 'completed') {
+                document.querySelectorAll('.filter-btn')[1].classList.add('active');
+            } else if (filter === 'active') {
+                document.querySelectorAll('.filter-btn')[2].classList.add('active');
+            }
+            
+            displayTasks();
+        }
+
+        document.getElementById('taskInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+        
+        displayTasks();
+    </script>
+</body>
+</html>
